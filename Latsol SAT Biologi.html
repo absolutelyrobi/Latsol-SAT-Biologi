@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Latihan Soal SAS Biologi X</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #f0fdfa; background-image: radial-gradient(#14b8a6 0.5px, transparent 0.5px), radial-gradient(#14b8a6 0.5px, #f0fdfa 0.5px); background-size: 20px 20px; background-position: 0 0, 10px 10px; background-attachment: fixed; }
+        .glass-panel { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.2); box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1); }
+        .option-card { transition: all 0.2s ease; }
+        .option-card:hover:not(.disabled) { transform: translateY(-2px); border-color: #0ea5e9; box-shadow: 0 4px 6px -1px rgba(14, 165, 233, 0.2); }
+        .option-card.selected-correct { background-color: #d1fae5; border-color: #10b981; }
+        .option-card.selected-incorrect { background-color: #fee2e2; border-color: #ef4444; }
+        .option-card.actual-correct { background-color: #d1fae5; border-color: #10b981; border-width: 2px; }
+        .disabled { cursor: not-allowed; opacity: 0.8; }
+        details > summary { list-style: none; cursor: pointer; }
+        details > summary::-webkit-details-marker { display: none; }
+    </style>
+</head>
+<body class="text-gray-800 min-h-screen py-8">
+
+<div class="max-w-4xl mx-auto px-4">
+    <!-- Header -->
+    <header class="mb-8 text-center glass-panel rounded-2xl p-6 border-t-4 border-t-teal-500">
+        <div class="flex justify-center items-center gap-3 mb-2">
+            <i class="fas fa-microscope text-3xl text-teal-600 hidden sm:block"></i>
+            <h1 class="text-2xl sm:text-3xl font-bold text-slate-800">LATIHAN SOAL SUMATIF AKHIR SEMESTER BIOLOGI KELAS X</h1>
+            <i class="fas fa-dna text-3xl text-sky-600 hidden sm:block"></i>
+        </div>
+    </header>
+
+    <!-- Main App Area -->
+    <main id="app-container" class="glass-panel rounded-2xl p-6 md:p-8 min-h-[500px] relative">
+        <!-- Screens will be injected here by JS -->
+    </main>
+
+    <!-- Teacher Map Area (Hidden initially) -->
+    <div id="teacher-map-container" class="mt-8 glass-panel rounded-2xl p-6 hidden">
+        <h2 class="text-2xl font-bold mb-4 text-slate-800"><i class="fas fa-map text-teal-600 mr-2"></i>Peta Sebaran Soal (Bagian Guru)</h2>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left text-gray-500">
+                <thead class="text-xs text-gray-700 uppercase bg-gray-100">
+                    <tr><th class="px-4 py-3">No</th><th class="px-4 py-3">Bab</th><th class="px-4 py-3">Subtopik / Materi</th><th class="px-4 py-3">Kunci</th></tr>
+                </thead>
+                <tbody id="map-table-body" class="divide-y"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+// Data Bank: 80 Questions heavily interleaved (Fungi, Biotek, Ekosistem, Lingkungan)
+// Kunci jawaban (ans) bernilai 0=A, 1=B, 2=C, 3=D, 4=E. Didistribusikan secara acak.
+const quizData = [
+    {
+        no: 1, bab: "Fungi", sub: "Ciri Umum Fungi",
+        q: "Dinding sel fungi memiliki komponen utama yang membedakannya dari kingdom plantae. Komponen fisiologis tersebut memberikan perlindungan struktural dan juga ditemukan pada eksoskeleton serangga. Komponen yang dimaksud adalah...",
+        opts: ["Polimer selulosa (serat nabati)", "Polisakarida kitin (zat tanduk)", "Senyawa lignin (zat kayu)", "Polimer peptidoglikan (murein)", "Senyawa amilum (pati cadangan)"],
+        ans: 1,
+        exp: "Fungi memiliki dinding sel yang tersusun atas zat kitin, berbeda dengan tumbuhan yang berdinding sel selulosa, atau bakteri yang berdinding sel peptidoglikan.",
+        src: "Buku Paket Biologi Kelas 10 - Karakteristik Fungi"
+    },
+    {
+        no: 2, bab: "Bioteknologi", sub: "Prinsip Dasar",
+        q: "Bioteknologi konvensional dan modern dibedakan berdasarkan metode dan keterlibatan teknologi. Berikut ini yang merupakan prinsip utama dari bioteknologi modern adalah...",
+        opts: ["Pemanfaatan mikroorganisme utuh dalam kondisi steril", "Penggunaan teknik fermentasi substrat padat atau cair", "Modifikasi materi genetik melalui DNA rekombinan", "Pemanfaatan enzim alami tanpa isolasi materi genetik", "Penggunaan mikroba untuk meningkatkan nilai gizi"],
+        ans: 2,
+        exp: "Prinsip utama bioteknologi modern adalah adanya rekayasa genetika (modifikasi DNA), misalnya melalui teknik DNA rekombinan atau fusi sel.",
+        src: "Adaptasi Materi Bioteknologi Modern"
+    },
+    {
+        no: 3, bab: "Ekosistem", sub: "Komponen Ekosistem",
+        q: "Dalam sebuah ekosistem sawah, terdapat padi, belalang, katak, ular, dan jamur saprofit. Berdasarkan perannya dalam aliran energi, jamur saprofit berkedudukan sebagai...",
+        opts: ["Produsen primer penyedia biomassa", "Konsumen sekunder predator hama", "Konsumen tersier tingkat puncak", "Dekomposer pengurai zat organik", "Detritivor pemakan bangkai utuh"],
+        ans: 3,
+        exp: "Jamur saprofit (saproba) berperan sebagai dekomposer, yaitu menguraikan zat organik dari sisa makhluk hidup menjadi zat anorganik untuk dikembalikan ke alam.",
+        src: "Materi Komponen Ekosistem"
+    },
+    {
+        no: 4, bab: "Perubahan Lingkungan", sub: "Pencemaran Udara (Efek Rumah Kaca)",
+        q: "Pembakaran bahan bakar fosil yang berlebih menghasilkan gas yang terakumulasi di atmosfer dan memerangkap radiasi inframerah. Dampak ekologis langsung dari akumulasi gas ini adalah...",
+        opts: ["Terjadinya penipisan lapisan ozon stratosfer", "Penurunan suhu permukaan bumi secara ekstrem", "Peningkatan suhu rata-rata permukaan bumi", "Peningkatan curah hujan dengan pH asam", "Terjadinya eutrofikasi pada perairan darat"],
+        ans: 2,
+        exp: "Akumulasi gas rumah kaca (seperti CO2 dari pembakaran bahan bakar fosil) memerangkap panas sehingga menyebabkan pemanasan global (peningkatan suhu rata-rata bumi).",
+        src: "Adaptasi PDF Sumber (Latsol Bio Hal 1)"
+    },
+    {
+        no: 5, bab: "Fungi", sub: "Divisi Zygomycota",
+        q: "Rhizopus oligosporus adalah jamur yang berperan dalam pembuatan tempe. Jamur ini memiliki ciri khas pada hifanya yang membedakannya dari Ascomycota. Ciri khas tersebut adalah...",
+        opts: ["Hifa bersekat memanjang (septa)", "Hifa tidak bersekat (senositik)", "Membentuk tubuh buah (basidiokarp)", "Menghasilkan spora di dalam askus", "Memiliki hifa dikariotik berinti dua"],
+        ans: 1,
+        exp: "Rhizopus termasuk divisi Zygomycota yang memiliki ciri khas hifa aspetat (tidak bersekat) atau senositik (berinti banyak).",
+        src: "Materi Klasifikasi Jamur Zygomycota"
+    },
+    {
+        no: 6, bab: "Bioteknologi", sub: "Mikrobiologi Pangan",
+        q: "Proses pembuatan yoghurt melibatkan aktivitas bakteri secara anaerobik parsial. Salah satu bakteri yang umum digunakan beserta perannya yang paling tepat adalah...",
+        opts: ["Acetobacter xylinum (membentuk selulosa)", "Rhizopus oryzae (menghidrolisis amilum)", "Aspergillus wentii (memecah protein murni)", "Saccharomyces cerevisiae (menghasilkan etanol)", "Lactobacillus bulgaricus (membentuk asam laktat)"],
+        ans: 4,
+        exp: "Lactobacillus bulgaricus dan Streptococcus thermophilus merombak laktosa pada susu menjadi asam laktat yang membuat susu menggumpal menjadi yoghurt.",
+        src: "Aplikasi Bioteknologi Konvensional"
+    },
+    {
+        no: 7, bab: "Ekosistem", sub: "Daur Biogeokimia (Nitrogen)",
+        q: "Tumbuhan tidak dapat menyerap nitrogen bebas dari udara. Proses perubahan gas nitrogen (N2) menjadi amonia (NH3) agar dapat dimanfaatkan oleh produsen disebut...",
+        opts: ["Denitrifikasi (pelepasan ke atmosfer)", "Amonifikasi (penguraian zat sisa)", "Fiksasi (pengikatan nitrogen bebas)", "Nitrifikasi (oksidasi amonia-nitrat)", "Asimilasi (pembentukan asam amino)"],
+        ans: 2,
+        exp: "Fiksasi adalah proses pengikatan gas nitrogen (N2) bebas dari udara oleh bakteri tertentu (seperti Rhizobium) menjadi amonia (NH3).",
+        src: "Daur Nitrogen dalam Ekosistem"
+    },
+    {
+        no: 8, bab: "Perubahan Lingkungan", sub: "Pencemaran Air (Eutrofikasi)",
+        q: "Limbah pertanian yang mengandung pupuk nitrogen dan fosfor masuk ke ekosistem danau. Akibatnya terjadi blooming algae yang akhirnya menyebabkan kematian massal ikan. Kematian ini utamanya disebabkan oleh...",
+        opts: ["Toksisitas langsung dari unsur nitrogen", "Penurunan drastis kadar oksigen terlarut (DO)", "Peningkatan suhu perairan secara mendadak", "Penurunan nilai BOD karena aktivitas bakteri", "Peningkatan kejernihan air menghalangi cahaya"],
+        ans: 1,
+        exp: "Blooming algae menutupi permukaan, lalu saat alga mati, dekomposer bakteri menguraikannya menggunakan oksigen. Hal ini menghabiskan oksigen terlarut (DO turun tajam), membuat ikan mati lemas (anoksia).",
+        src: "Adaptasi PDF Sumber (Latsol Bio Hal 1)"
+    },
+    {
+        no: 9, bab: "Fungi", sub: "Struktur & Reproduksi Ascomycota",
+        q: "Jamur Saccharomyces cerevisiae berkembang biak secara aseksual dengan mekanisme yang berbeda dari kapang multiseluler. Mekanisme reproduksi aseksual tersebut adalah...",
+        opts: ["Fragmentasi miselium membentuk klon", "Pembentukan sporangiospora di sporangium", "Pembentukan kuncup (budding / bertunas)", "Peleburan dua hifa berbeda jenis kelamin", "Pembentukan askospora di dalam askus"],
+        ans: 2,
+        exp: "Saccharomyces cerevisiae (khamir/ragi) adalah uniseluler dan bereproduksi aseksual dengan cara membentuk kuncup (budding atau bertunas).",
+        src: "Reproduksi Ascomycota Uniseluler"
+    },
+    {
+        no: 10, bab: "Bioteknologi", sub: "Kultur Jaringan",
+        q: "Teknik kultur jaringan tumbuhan didasarkan pada kemampuan setiap sel tumbuhan untuk berkembang menjadi individu baru yang utuh jika ditumbuhkan pada media yang sesuai. Sifat dasar sel ini disebut...",
+        opts: ["Polipotensi (mampu berubah bentuk)", "Pluripotensi (berdiferensiasi spesifik)", "Regenerasi (memperbaiki sel rusak)", "Totipotensi (membentuk organisme utuh)", "Multipotensi (membentuk sel sejenis)"],
+        ans: 3,
+        exp: "Totipotensi adalah kemampuan setiap sel hidup tumbuhan untuk membelah dan berdiferensiasi menjadi satu individu yang utuh.",
+        src: "Prinsip Kultur Jaringan Tumbuhan"
+    },
+    {
+        no: 11, bab: "Ekosistem", sub: "Interaksi Organisme",
+        q: "Bakteri Rhizobium radicicola hidup bersimbiosis pada nodul akar tanaman kacang-kacangan. Interaksi ini sangat penting bagi ekosistem karena merupakan bentuk interaksi...",
+        opts: ["Komensalisme (menguntungkan satu pihak tanpa merugikan)", "Parasitisme (mengambil nutrisi dari inang sepenuhnya)", "Amensalisme (menghambat pertumbuhan pihak lain)", "Mutualisme (saling menguntungkan kedua belah pihak)", "Protokooperasi (menguntungkan tetapi tidak wajib)"],
+        ans: 3,
+        exp: "Mutualisme, karena bakteri mendapat nutrisi dan habitat dari akar, sedangkan tanaman kacang mendapat suplai nitrogen yang difiksasi oleh bakteri.",
+        src: "Materi Simbiosis"
+    },
+    {
+        no: 12, bab: "Perubahan Lingkungan", sub: "Biomagnifikasi",
+        q: "Bahan beracun seperti DDT sulit terurai di alam (persisten) dan larut dalam lemak. Jika masuk ke rantai makanan perairan laut, organisme yang akan memiliki akumulasi DDT tertinggi di tubuhnya adalah...",
+        opts: ["Fitoplankton (produsen utama perairan)", "Zooplankton (konsumen tingkat pertama)", "Ikan kecil (konsumen tingkat kedua)", "Ikan besar (konsumen tingkat ketiga)", "Burung elang laut (konsumen puncak)"],
+        ans: 4,
+        exp: "Biomagnifikasi menyebabkan konsentrasi zat toksik yang sulit terurai berlipat ganda pada setiap kenaikan tingkat trofik, sehingga predator puncak memiliki kadar tertinggi.",
+        src: "Adaptasi PDF Sumber (Latsol Bio Hal 9 - Kasus DDT)"
+    },
+    {
+        no: 13, bab: "Fungi", sub: "Simbiosis Liken",
+        q: "Lumut kerak (Lichenes) merupakan organisme komposit hasil simbiosis antara fungi dan alga hijau. Dalam simbiosis ini, peran fisiologis dari komponen fungi adalah...",
+        opts: ["Mensintesis karbohidrat melalui fotosintesis", "Menghasilkan oksigen bebas untuk respirasi", "Menyediakan air, mineral, dan perlindungan", "Memfiksasi gas karbon dioksida dari udara", "Menguraikan materi organik menjadi humus"],
+        ans: 2,
+        exp: "Dalam liken, alga (fotoautotrof) berperan menyediakan makanan hasil fotosintesis, sedangkan fungi menyerap air/mineral dan memberikan perlindungan struktural.",
+        src: "Materi Simbiosis Fungi"
+    },
+    {
+        no: 14, bab: "Bioteknologi", sub: "Kloning (Somatic Cell Nuclear Transfer)",
+        q: "Pada teknik kloning Domba Dolly, inti sel somatik donor dimasukkan ke dalam sel telur yang telah dihilangkan intinya (enukleasi). Hal ini dilakukan dengan tujuan...",
+        opts: ["Menghindari terjadinya mutasi kromosom", "Menghasilkan variasi genetik yang baru", "Meniru fertilisasi sperma dan sel telur", "Menyediakan genom diploid donor secara utuh", "Mempercepat pembelahan meiosis zigot"],
+        ans: 3,
+        exp: "Inti sel somatik (diploid) ditransfer ke sel telur tak berinti agar sel telur tersebut memiliki set kromosom lengkap (seolah-olah sudah dibuahi) tanpa perlu sperma, sehingga sifatnya 100% identik dengan donor inti.",
+        src: "Bioteknologi Hewan - Kloning SCNT"
+    },
+    {
+        no: 15, bab: "Ekosistem", sub: "Aliran Energi & Rantai Makanan",
+        q: "Piramida energi selalu berbentuk tegak menyempit ke atas dan tidak pernah terbalik. Hal ini terjadi karena berlakunya hukum termodinamika dalam ekosistem, yaitu...",
+        opts: ["Energi bersifat siklis dan kembali ke produsen", "Hanya sekitar 10% energi yang ditransfer antar trofik", "Biomassa predator puncak selalu lebih besar ukurannya", "Energi matahari terdistribusi merata ke semua organisme", "Seluruh energi dikonversi sempurna menjadi biomassa"],
+        ans: 1,
+        exp: "Hukum efisiensi ekologi (aturan 10%) menyatakan bahwa sekitar 90% energi hilang sebagai panas/respirasi pada setiap transisi trofik, sehingga piramida energi selalu tegak.",
+        src: "Aliran Energi Ekosistem"
+    },
+    {
+        no: 16, bab: "Perubahan Lingkungan", sub: "Pencemaran Air (Indikator Biologi)",
+        q: "Di sebuah perairan sungai, ditemukan populasi larva Chironomus sp. (cacing darah) yang melimpah, sedangkan ikan-ikan air jernih menghilang. Kondisi ini mengindikasikan bahwa perairan tersebut mengalami...",
+        opts: ["Peningkatan kadar oksigen terlarut (Hyperoxia)", "Penurunan tajam tingkat pencemaran bahan organik", "Kondisi sangat tercemar limbah organik (Hypoxia)", "Peningkatan nilai pH menjadi sangat basa (Alkali)", "Penipisan polutan akibat aliran arus yang deras"],
+        ans: 2,
+        exp: "Larva Chironomus sp. dan cacing Tubifex adalah indikator biologis untuk perairan yang sangat tercemar organik dan memiliki kadar oksigen rendah (hypoxia/anoxia).",
+        src: "Adaptasi PDF Sumber (Latsol Bio Hal 6)"
+    },
+    {
+        no: 17, bab: "Fungi", sub: "Peranan Ekologis",
+        q: "Beberapa jenis jamur seperti Ustilago maydis dapat menyerang tanaman tongkol jagung. Jamur ini berperan dalam ekosistem pertanian sebagai...",
+        opts: ["Dekomposer pembentuk humus tanah", "Parasit patogen penyebab penyakit", "Saproba pengurai sisa panen organik", "Mutualis peningkat ketersediaan fosfor", "Biokontrol alami untuk hama serangga"],
+        ans: 1,
+        exp: "Ustilago maydis adalah jamur patogen yang menyebabkan penyakit bengkak gosong (smut) pada jagung, sehingga ia hidup sebagai parasit.",
+        src: "Peranan Merugikan Fungi"
+    },
+    {
+        no: 18, bab: "Bioteknologi", sub: "Rekayasa Genetika (Enzim)",
+        q: "Dalam proses rekombinasi DNA, dibutuhkan 'gunting biologi' untuk memotong molekul DNA pada urutan basa spesifik. Komponen yang menjalankan fungsi ini adalah...",
+        opts: ["Enzim helikase (pembuka untai ganda)", "Enzim DNA polimerase (pembentuk untai)", "Enzim restriksi endonuklease (pemotong DNA)", "Enzim ligase (penyambung untai DNA)", "Enzim RNA primase (pemicu replikasi)"],
+        ans: 2,
+        exp: "Enzim restriksi endonuklease bertindak sebagai gunting molekuler untuk memotong DNA pada situs spesifik, sedangkan ligase bertindak sebagai lem untuk menyambungkannya.",
+        src: "Perangkat Rekayasa Genetika"
+    },
+    {
+        no: 19, bab: "Ekosistem", sub: "Tingkat Organisasi",
+        q: "Sekumpulan banteng yang berinteraksi dengan kawanan rusa dan padang rumput di Taman Nasional Baluran, dipengaruhi oleh suhu udara dan curah hujan, secara keseluruhan membentuk kesatuan yang disebut...",
+        opts: ["Komunitas (kumpulan berbagai populasi)", "Populasi (kumpulan spesies sejenis)", "Bioma (wilayah darat yang luas)", "Ekosistem (interaksi biotik dan abiotik)", "Biosfer (seluruh zona kehidupan bumi)"],
+        ans: 3,
+        exp: "Interaksi antara berbagai makhluk hidup (komunitas: banteng, rusa, rumput) dengan faktor lingkungan fisik/abiotik (suhu, curah hujan) disebut ekosistem.",
+        src: "Tingkat Organisasi Kehidupan"
+    },
+    {
+        no: 20, bab: "Perubahan Lingkungan", sub: "Penanganan Limbah B3",
+        q: "Limbah bahan berbahaya dan beracun (B3) dari instalasi medis tidak boleh dibuang ke TPA biasa. Metode yang paling tepat untuk menangani limbah infeksius seperti jarum suntik bekas adalah...",
+        opts: ["Sistem landfill terbuka (open dumping)", "Pembuatan kompos organik (composting)", "Pembakaran suhu tinggi (incineration)", "Penyaringan dengan scrubbers (filtrasi)", "Penggunaan bakteri pengurai (bioremediasi)"],
+        ans: 2,
+        exp: "Limbah medis/infeksius B3 harus ditangani dengan insinerasi (incineration) pada suhu sangat tinggi untuk membunuh agen patogen dan mengurangi volume limbah secara drastis.",
+        src: "Pengelolaan Limbah B3"
+    },
+    {
+        no: 21, bab: "Fungi", sub: "Divisi Basidiomycota",
+        q: "Jamur merang (Volvariella volvacea) memiliki struktur reproduksi seksual berupa tubuh buah makroskopis yang disebut basidiokarp. Pada bagian manakah basidiospora diproduksi?",
+        opts: ["Di dalam selubung pangkal (volva)", "Pada lembaran-lembaran di bawah tudung (bilah)", "Di bagian permukaan atas tudung (pileus)", "Menyebar di seluruh jaringan batang (stipe)", "Terbentuk pada ujung jalinan hifa miselium"],
+        ans: 1,
+        exp: "Basidiospora dihasilkan oleh struktur basidium yang tersusun rapi pada bilah (lamela / gills) yang terletak di permukaan bawah tudung (pileus).",
+        src: "Struktur Jamur Basidiomycota"
+    },
+    {
+        no: 22, bab: "Bioteknologi", sub: "Fusi Sel (Hibridoma)",
+        q: "Teknologi hibridoma menggabungkan dua sel berbeda untuk menghasilkan produk spesifik dalam jumlah besar dan cepat. Sel yang digabungkan untuk memproduksi antibodi monoklonal adalah...",
+        opts: ["Sel darah merah (eritrosit) dan sel mieloma (kanker)", "Sel limfosit B (penghasil antibodi) dan sel mieloma (kanker)", "Sel limfosit T (sitotoksik) dan sel punca embrionik", "Sel makrofag (fagosit) dan sel limfosit B (penghasil antibodi)", "Sel bakteri rekombinan dan sel pankreas mamalia"],
+        ans: 1,
+        exp: "Hibridoma melibatkan fusi sel limfosit B (yang memproduksi antibodi spesifik) dengan sel mieloma/kanker (yang mampu membelah tanpa henti) untuk menghasilkan antibodi monoklonal massal.",
+        src: "Teknologi Fusi Sel"
+    },
+    {
+        no: 23, bab: "Ekosistem", sub: "Produktivitas Ekosistem",
+        q: "Total energi materi organik yang dihasilkan oleh produsen dalam ekosistem melalui fotosintesis sebelum dikurangi energi yang digunakan untuk respirasi disebut...",
+        opts: ["Produktivitas Sekunder (pertumbuhan herbivor)", "Biomassa Tersier (energi predator puncak)", "Produktivitas Primer Bersih (NPP)", "Energi Trofik Asimilasi (energi bersih)", "Produktivitas Primer Kotor (GPP)"],
+        ans: 4,
+        exp: "Produktivitas Primer Kotor (Gross Primary Productivity/GPP) adalah total fotosintesis. Jika dikurangi respirasi tanaman, barulah menjadi Produktivitas Primer Bersih (NPP).",
+        src: "Dinamika Produktivitas Ekologi"
+    },
+    {
+        no: 24, bab: "Perubahan Lingkungan", sub: "Pencemaran Suara",
+        q: "Paparan suara dari mesin pabrik atau mesin jet pesawat yang berlangsung secara terus-menerus dengan intensitas tinggi dikategorikan sebagai pencemaran suara jenis...",
+        opts: ["Suara impulsif (kejutan sesaat)", "Suara kontinu (berlangsung terus)", "Suara semikontinu (berjeda teratur)", "Suara impulsif kontinu (kejutan berulang)", "Suara harmonis (frekuensi selaras)"],
+        ans: 1,
+        exp: "Bising kontinu adalah kebisingan yang datang terus-menerus dalam jangka waktu lama, seperti deru mesin pabrik atau kompresor jalan.",
+        src: "Jenis-Jenis Kebisingan"
+    },
+    {
+        no: 25, bab: "Fungi", sub: "Divisi Ascomycota",
+        q: "Penicillium chrysogenum merupakan jamur penghasil antibiotik penisilin. Berdasarkan bentuk alat reproduksi seksualnya, jamur ini diklasifikasikan ke dalam divisi...",
+        opts: ["Zygomycota (berzigospora tebal)", "Ascomycota (berbentuk kantung/askus)", "Basidiomycota (berbentuk gada/basidium)", "Deuteromycota (belum ada fase seksual)", "Chytridiomycota (berspora flagela)"],
+        ans: 1,
+        exp: "Penicillium spp. dimasukkan ke dalam Ascomycota karena reproduksi seksualnya (jika ditemukan) membentuk askus, meskipun sering kali bereproduksi aseksual dengan konidia.",
+        src: "Klasifikasi Fungi"
+    },
+    {
+        no: 26, bab: "Bioteknologi", sub: "Bioremediasi",
+        q: "Pemanfaatan bakteri Pseudomonas putida yang direkayasa secara genetik untuk menguraikan tumpahan minyak di laut merupakan aplikasi bioteknologi yang disebut...",
+        opts: ["Bioinsektisida (pembasmi serangga)", "Fitoremediasi (menggunakan tumbuhan)", "Bioremediasi (pembersihan oleh mikroba)", "Biogasifikasi (pembentukan metana)", "Biometalurgi (pemisahan logam)"],
+        ans: 2,
+        exp: "Bioremediasi adalah penggunaan mikroorganisme (seperti bakteri Pseudomonas) untuk menguraikan polutan pencemar lingkungan menjadi zat yang lebih aman.",
+        src: "Peran Bioteknologi Lingkungan"
+    },
+    {
+        no: 27, bab: "Ekosistem", sub: "Rantai Detritus",
+        q: "Suatu rantai makanan dimulai dari dedaunan kering yang berguguran, yang kemudian dimakan oleh cacing tanah, lalu cacing tanah dimakan burung jalak. Rantai makanan ini disebut...",
+        opts: ["Rantai makanan perumput (grazing)", "Rantai makanan detritus (pengurai)", "Rantai makanan parasit (inang)", "Rantai makanan saprofit (saproba)", "Rantai makanan akuatik (air)"],
+        ans: 1,
+        exp: "Rantai makanan yang trofik pertamanya bukan produsen fotosintetik hidup, melainkan hancuran sisa makhluk hidup mati (detritus), disebut rantai makanan detritus.",
+        src: "Jenis Rantai Makanan"
+    },
+    {
+        no: 28, bab: "Perubahan Lingkungan", sub: "Pencemaran Udara (Hujan Asam)",
+        q: "Gas sulfur dioksida (SO2) dan nitrogen dioksida (NO2) dari emisi industri dapat bereaksi dengan uap air di atmosfer membentuk asam sulfat dan asam nitrat. Dampak spesifik peristiwa ini bagi perairan adalah...",
+        opts: ["Penurunan populasi alga pembentuk racun", "Peningkatan pH air danau menjadi sangat basa", "Kerusakan struktur cangkang hewan air dan kematian ikan", "Terjadinya ledakan populasi tanaman eceng gondok", "Peningkatan kelarutan oksigen yang mempercepat korosi"],
+        ans: 2,
+        exp: "Hujan asam menurunkan pH air (menjadi asam), yang melarutkan logam berat beracun ke air dan merusak struktur cangkang (kalsium) serta insang hewan air.",
+        src: "Dampak Hujan Asam"
+    },
+    {
+        no: 29, bab: "Fungi", sub: "Simbiosis Mikoriza",
+        q: "Mikoriza adalah simbiosis mutualisme antara jamur dengan akar tumbuhan tingkat tinggi. Keuntungan utama yang diperoleh tumbuhan pinus dari keberadaan ektomikoriza di akarnya adalah...",
+        opts: ["Tumbuhan mendapatkan perlindungan dari serangan herbivor", "Peningkatan efisiensi fiksasi nitrogen langsung dari udara", "Perluasan area penyerapan air dan nutrisi, khususnya fosfor", "Penyediaan zat glukosa dan karbohidrat dari hifa jamur", "Peningkatan daya tahan terhadap pencemaran udara CO2"],
+        ans: 2,
+        exp: "Jalinan hifa mikoriza memperluas permukaan penyerapan akar secara masif, sehingga tumbuhan lebih efisien menyerap air dan mineral (terutama unsur fosfor).",
+        src: "Interaksi Simbiosis Mikoriza"
+    },
+    {
+        no: 30, bab: "Bioteknologi", sub: "Rekayasa Genetika (Vektor)",
+        q: "Dalam proses pembuatan insulin manusia menggunakan bakteri E. coli, gen insulin manusia harus disisipkan ke dalam bakteri. Molekul DNA sirkuler yang bertindak sebagai vektor (pembawa) gen tersebut adalah...",
+        opts: ["Ribosom (tempat sintesis protein)", "Bakteriofag (virus penyerang bakteri)", "Kromosom (materi genetik utama)", "Plasmid (DNA ekstra-kromosomal)", "Nukleoid (inti sel prokariotik)"],
+        ans: 3,
+        exp: "Plasmid adalah DNA sirkuler di luar kromosom utama bakteri yang mudah diisolasi, disisipi gen asing, dan dimasukkan kembali (transformasi) sebagai vektor genetik.",
+        src: "Adaptasi PDF Sumber (Latsol Bio Hal 12)"
+    },
+    {
+        no: 31, bab: "Ekosistem", sub: "Daur Karbon",
+        q: "Dalam daur biogeokimia karbon, proses alamiah yang secara signifikan mengurangi konsentrasi gas CO2 dari atmosfer dan memindahkannya ke dalam komponen biotik adalah...",
+        opts: ["Respirasi aerobik seluler", "Dekomposisi oleh jamur", "Pembakaran materi organik", "Erupsi vulkanik gunung berapi", "Fotosintesis tumbuhan hijau"],
+        ans: 4,
+        exp: "Fotosintesis adalah satu-satunya proses biologis utama yang mengikat (memfiksasi) CO2 dari atmosfer untuk diubah menjadi molekul organik.",
+        src: "Daur Karbon Ekosistem"
+    },
+    {
+        no: 32, bab: "Perubahan Lingkungan", sub: "Penanganan Limbah Cair",
+        q: "Pada Instalasi Pengolahan Air Limbah (IPAL), terdapat tahapan di mana udara dipompakan ke dalam tangki berisi campuran limbah dan mikroba pengurai (Lumpur Aktif). Tahapan ini bertujuan untuk...",
+        opts: ["Mengendapkan logam berat secara fisik", "Mendorong aktivitas bakteri aerobik", "Memisahkan partikel padat ukuran besar", "Menetralisir tingkat pH air yang asam", "Membunuh seluruh agen patogen biologis"],
+        ans: 1,
+        exp: "Aerasi (memasukkan udara) pada sistem lumpur aktif bertujuan memberikan suplai oksigen agar bakteri aerob dapat hidup dan menguraikan bahan organik limbah dengan cepat.",
+        src: "Sistem Pengolahan Limbah Cair"
+    },
+    {
+        no: 33, bab: "Fungi", sub: "Divisi Deuteromycota",
+        q: "Banyak jamur penyebab penyakit kulit pada manusia, seperti Epidermophyton floccosum (penyebab kutu air), diklasifikasikan sementara ke dalam Fungi Imperfecti (Deuteromycota). Alasan pengklasifikasian ini adalah...",
+        opts: ["Spora yang dihasilkan tidak mampu berkecambah", "Miseliumnya tidak memiliki struktur dinding sel kitin", "Sifatnya yang hanya dapat hidup sebagai parasit obligat", "Fase reproduksi generatifnya (seksual) belum diketahui", "Tidak dapat dibiakkan di medium buatan laboratorium"],
+        ans: 3,
+        exp: "Deuteromycota (jamur tidak sempurna) adalah kelompok taksonomi 'tempat sampah' untuk jamur yang belum ditemukan atau diamati fase reproduksi seksualnya.",
+        src: "Klasifikasi Deuteromycota"
+    },
+    {
+        no: 34, bab: "Bioteknologi", sub: "Pertambangan (Biometalurgi)",
+        q: "Bakteri Thiobacillus ferrooxidans digunakan dalam proses ekstraksi logam tembaga dari bijihnya dengan kualitas rendah. Kemampuan unik dari bakteri kemolitotrof ini adalah...",
+        opts: ["Mengekskresikan enzim amilase untuk memecah ikatan logam", "Membentuk tembaga murni melalui proses fermentasi asam", "Mengoksidasi besi dan belerang untuk melepaskan ion tembaga", "Menyerap tembaga dan menyimpannya di dalam vakuola sel", "Melakukan fiksasi nitrogen di lingkungan kaya tembaga"],
+        ans: 2,
+        exp: "Thiobacillus ferrooxidans memperoleh energi dengan mengoksidasi senyawa besi (Fe) dan belerang (S) yang mengikat logam (seperti CuS), sehingga melepaskan tembaga dari bijihnya (bioleaching).",
+        src: "Aplikasi Bioteknologi Pertambangan"
+    },
+    {
+        no: 35, bab: "Ekosistem", sub: "Adaptasi",
+        q: "Tumbuhan kaktus di daerah gurun beradaptasi dengan memiliki daun yang bermodifikasi menjadi duri kecil. Secara ekologis, adaptasi struktural ini utamanya berfungsi untuk...",
+        opts: ["Menangkal radiasi sinar ultraviolet (UV)", "Meningkatkan laju asimilasi karbon dioksida", "Mencegah herbivor memakan batangnya", "Menurunkan laju penguapan air (transpirasi)", "Memaksimalkan penyerapan embun malam"],
+        ans: 3,
+        exp: "Daun berupa duri memperkecil luas permukaan, sehingga menekan laju penguapan air (transpirasi) di lingkungan kering dan panas.",
+        src: "Adaptasi Tumbuhan Xerofit"
+    },
+    {
+        no: 36, bab: "Perubahan Lingkungan", sub: "Dinamika Suksesi Sekunder",
+        q: "Sebuah hutan yang terbakar habis perlahan-lahan mulai ditumbuhi rumput, semak, hingga akhirnya kembali menjadi hutan lebat setelah puluhan tahun. Proses ekologis ini dinamakan...",
+        opts: ["Suksesi primer (berawal dari kondisi abiotik murni)", "Evolusi divergen (pembentukan spesies baru bertahap)", "Eutrofikasi (peningkatan unsur hara di perairan)", "Suksesi sekunder (berawal dari sisa komunitas asal)", "Kompetisi interspesifik (persaingan antar spesies)"],
+        ans: 3,
+        exp: "Suksesi sekunder terjadi pada habitat yang komunitas awalnya terganggu namun substrat dasar (tanah dan biji) masih ada, seperti setelah kebakaran, banjir, atau penebangan.",
+        src: "Materi Suksesi Ekologi"
+    },
+    {
+        no: 37, bab: "Fungi", sub: "Reproduksi Seksual",
+        q: "Dalam reproduksi generatif jamur, terdapat fase di mana dua inti sel (nukleus) yang haploid dari dua hifa yang bersatu akhirnya melebur menjadi satu inti diploid (2n). Tahapan peleburan inti ini disebut...",
+        opts: ["Plasmogami (penyatuan sitoplasma)", "Kariogami (penyatuan inti sel)", "Meiosis (pembelahan reduksi)", "Mitosis (pembelahan somatik)", "Konjugasi (transfer materi genetik)"],
+        ans: 1,
+        exp: "Plasmogami adalah penyatuan sitoplasma, sedangkan Kariogami adalah tahap selanjutnya yaitu peleburan dua inti haploid membentuk inti diploid (zigot).",
+        src: "Siklus Hidup Fungi"
+    },
+    {
+        no: 38, bab: "Bioteknologi", sub: "Dampak Negatif",
+        q: "Penyisipan gen penanda resistensi antibiotik pada tanaman transgenik menimbulkan kekhawatiran besar di kalangan ahli lingkungan dan medis. Risiko ekologis yang dikhawatirkan adalah...",
+        opts: ["Tanaman menjadi gulma super yang sangat agresif", "Peningkatan drastis harga bibit di pasar global", "Terjadinya transfer gen resistensi ke bakteri patogen manusia", "Bunga tanaman gagal memproduksi serbuk sari", "Tanaman menjadi beracun bagi hewan ternak ruminansia"],
+        ans: 2,
+        exp: "Kekhawatiran utamanya adalah gen resisten antibiotik dari tanaman (sebagai gen marker) dapat berpindah secara horizontal ke bakteri liar/patogen, membuat penyakit sulit diobati.",
+        src: "Dampak Negatif Bioteknologi"
+    },
+    {
+        no: 39, bab: "Ekosistem", sub: "Piramida Biomassa",
+        q: "Piramida biomassa pada ekosistem laut lepas (pelagik) terkadang dapat berbentuk terbalik, di mana biomassa fitoplankton (produsen) lebih kecil dari zooplankton. Hal ini dimungkinkan karena...",
+        opts: ["Zooplankton memakan produsen secara parsial", "Zooplankton memiliki laju kematian yang amat tinggi", "Fitoplankton bereproduksi amat cepat meski massanya kecil", "Fitoplankton mendapat energi dari kemosintesis dasar laut", "Hukum sepuluh persen energi tidak berlaku di laut"],
+        ans: 2,
+        exp: "Meskipun biomassa sesaat fitoplankton kecil, mereka bereproduksi dan tergantikan dengan laju yang sangat cepat (turnover rate tinggi), sehingga cukup untuk menyokong zooplankton yang umurnya lebih panjang.",
+        src: "Anomali Piramida Biomassa"
+    },
+    {
+        no: 40, bab: "Perubahan Lingkungan", sub: "Penanganan Limbah Padat",
+        q: "Pak Andi membuat lubang di pekarangan untuk mengubur dedaunan, sisa sayur, dan kulit buah, lalu menutupnya dengan tanah. Kegiatan ini adalah implementasi penanganan limbah yang menghasilkan...",
+        opts: ["Gas CFC pelumas kulkas (freon)", "Plastik terurai mikroskopis (mikroplastik)", "Kompos organik penyubur tanah (pupuk)", "Gas belerang beracun (hidrogen sulfida)", "Limbah radioaktif ringan (isotop)"],
+        ans: 2,
+        exp: "Mengubur bahan organik sisa rumah tangga memicu proses dekomposisi biologis alami yang akan menghasilkan pupuk kompos organik.",
+        src: "Metode Penanganan Limbah"
+    },
+    {
+        no: 41, bab: "Fungi", sub: "Perbedaan Fungi dan Tumbuhan",
+        q: "Meskipun tumbuh menancap di tanah seperti tumbuhan, fungi tidak memiliki sistem vaskular. Struktur vegetatif utama jamur multiseluler yang bertugas menyerap nutrisi adalah berupa benang-benang halus yang disebut...",
+        opts: ["Akar serabut (radix)", "Rizoid (semu akar)", "Hifa (filamen)", "Sporangiofor (tangkai)", "Stipe (batang semu)"],
+        ans: 2,
+        exp: "Benang-benang halus penyusun tubuh jamur multiseluler disebut hifa. Kumpulan hifa membentuk miselium yang menyerap nutrisi.",
+        src: "Struktur Dasar Fungi"
+    },
+    {
+        no: 42, bab: "Bioteknologi", sub: "PST (Protein Sel Tunggal)",
+        q: "Spirulina sp. dan Chlorella sp. sering dibudidayakan secara massal. Produk bioteknologi berupa suplemen bernutrisi tinggi dari biomassa mikroorganisme murni ini dikenal sebagai...",
+        opts: ["Bioinsektisida (racun serangga alami)", "Biodiesel (bahan bakar alternatif nabati)", "Probiotik (bakteri menguntungkan usus)", "Protein Sel Tunggal (PST) atau SCP", "Vaksin subunit genetik rekombinan"],
+        ans: 3,
+        exp: "Protein Sel Tunggal (Single Cell Protein) adalah sumber protein tinggi dari biomassa mikroorganisme uniseluler atau multiseluler sederhana seperti alga (Spirulina, Chlorella).",
+        src: "Produk Bioteknologi Pangan"
+    },
+    {
+        no: 43, bab: "Ekosistem", sub: "Interaksi Simbiosis",
+        q: "Anggrek merpati menempel pada kulit pohon mangga tua di pekarangan untuk mendapatkan sinar matahari. Pohon mangga tidak dirugikan atau diuntungkan. Interaksi ini dinamakan...",
+        opts: ["Simbiosis mutualisme (keuntungan ganda)", "Simbiosis parasitisme (keuntungan sepihak, rugi pihak lain)", "Simbiosis amensalisme (merugikan pihak lain tanpa untung)", "Simbiosis komensalisme (keuntungan sepihak, netral pihak lain)", "Kompetisi interspesifik (persaingan memperebutkan nutrisi)"],
+        ans: 3,
+        exp: "Komensalisme: Anggrek (epifit) mendapat keuntungan posisi untuk fotosintesis, sedangkan mangga tidak mendapat pengaruh apa-apa.",
+        src: "Simbiosis Komensalisme"
+    },
+    {
+        no: 44, bab: "Perubahan Lingkungan", sub: "Penyebab Kerusakan Ozon",
+        q: "Zat kimia sintetik yang sebelumnya banyak digunakan dalam aerosol dan mesin pendingin (AC/kulkas) terbukti merusak lapisan ozon. Senyawa kimia yang paling bertanggung jawab atas fenomena ini adalah...",
+        opts: ["Karbon dioksida (CO2)", "Klorofluorokarbon (CFC)", "Oksida nitrogen (NOx)", "Sulfur dioksida (SO2)", "Gas Metana (CH4)"],
+        ans: 1,
+        exp: "Klorofluorokarbon (CFC/freon) yang lepas ke stratosfer akan melepaskan atom klorin yang secara katalitik menghancurkan molekul ozon (O3).",
+        src: "Adaptasi PDF Sumber (Latsol Bio Hal 1)"
+    },
+    {
+        no: 45, bab: "Fungi", sub: "Reproduksi Zygomycota",
+        q: "Pada kondisi lingkungan yang memburuk, jamur roti (Rhizopus) akan melakukan reproduksi generatif yang menghasilkan struktur berdinding tebal dan tahan terhadap kekeringan. Struktur ini dinamakan...",
+        opts: ["Askospora (dalam kantung)", "Basidiospora (pada bilah)", "Zigospora (dinding tebal hitam)", "Konidiospora (eksospora aseksual)", "Klamidospora (spora rehat vegetatif)"],
+        ans: 2,
+        exp: "Zygomycota bereproduksi seksual dengan fusi dua hifa (gametangium) yang membentuk zigospora berdinding tebal, hitam, dan resisten terhadap kondisi ekstrem.",
+        src: "Reproduksi Fungi Zygomycota"
+    },
+    {
+        no: 46, bab: "Bioteknologi", sub: "Bioenergi",
+        q: "Penguraian limbah kotoran sapi oleh bakteri metanogen dalam digester anaerob menghasilkan gas yang dapat digunakan sebagai bahan bakar rumah tangga ramah lingkungan. Gas utama komponen ini adalah...",
+        opts: ["Gas karbon monoksida (CO)", "Gas hidrogen sulfida (H2S)", "Gas propana sintetik (C3H8)", "Gas butana cair (C4H10)", "Gas metana murni (CH4)"],
+        ans: 4,
+        exp: "Biogas utamanya terdiri dari gas metana (CH4) yang mudah terbakar, dihasilkan oleh bakteri metanogen pada tahap akhir dekomposisi anaerob limbah organik.",
+        src: "Bioteknologi Lingkungan - Biogas"
+    },
+    {
+        no: 47, bab: "Ekosistem", sub: "Daur Fosfor",
+        q: "Berbeda dengan daur karbon atau nitrogen, daur fosfor adalah daur biogeokimia yang sangat lambat karena tidak melalui suatu fase wujud materi. Wujud materi yang TIDAK ada dalam daur fosfor adalah...",
+        opts: ["Fase padatan (endapan batuan kapur)", "Fase gas (di atmosfer sebagai gas)", "Fase cair (terlarut dalam air sungai)", "Fase organik (di dalam sel makhluk hidup)", "Fase mineral (sebagai ion fosfat di tanah)"],
+        ans: 1,
+        exp: "Siklus fosfor bersifat sedimen murni; unsur fosfor tidak pernah membentuk senyawa gas di atmosfer, melainkan hanya berada di batuan, tanah, perairan, dan makhluk hidup.",
+        src: "Siklus Biogeokimia Fosfor"
+    },
+    {
+        no: 48, bab: "Perubahan Lingkungan", sub: "Suksesi Primer",
+        q: "Spesies pionir yang pertama kali mampu tumbuh pada permukaan batuan telanjang akibat letusan gunung berapi dan memulai proses pembentukan tanah (suksesi primer) adalah...",
+        opts: ["Lumut hati (Hepaticopsida)", "Tumbuhan paku (Pteridophyta)", "Lumut kerak (Lichenes)", "Rumput teki (Cyperus)", "Semak belukar menahun"],
+        ans: 2,
+        exp: "Lumut kerak (Lichenes) adalah organisme perintis/pionir pada suksesi primer karena sanggup memecah batuan dengan asam likenat menjadi partikel tanah.",
+        src: "Dinamika Suksesi Primer"
+    },
+    {
+        no: 49, bab: "Fungi", sub: "Penggunaan Biokontrol",
+        q: "Arthrobotrys dactyloides memiliki hifa yang termodifikasi menjadi cincin jerat (constricting rings). Jamur ini dapat digunakan sebagai agen biokontrol dalam dunia pertanian untuk membasmi...",
+        opts: ["Spora gulma pengganggu", "Nematoda (cacing) parasit akar", "Ngengat penggerek batang daun", "Siput sawah pemakan padi", "Bakteri busuk batang tanaman"],
+        ans: 1,
+        exp: "Arthrobotrys sp. adalah jamur predator nematoda. Cincin jeratnya akan membengkak saat cacing lewat, mencekiknya, dan mencernanya.",
+        src: "Adaptasi PDF Sumber (Latsol Bio Hal 17)"
+    },
+    {
+        no: 50, bab: "Bioteknologi", sub: "Bioteknologi Kedokteran",
+        q: "Teknologi DNA rekombinan telah sukses memproduksi hormon dalam tubuh bakteri untuk mengobati penyakit diabetes mellitus tipe 1. Produk bioteknologi yang dimaksud adalah...",
+        opts: ["Vaksin Hepatitis B (rekombinan)", "Antibiotik streptomisin (fermentasi)", "Interferon (antivirus seluler)", "Hormon insulin (manusia sintetis)", "Enzim amilase (pencernaan)"],
+        ans: 3,
+        exp: "Gen pembuat insulin manusia disisipkan ke dalam plasmid E. coli. Bakteri ini kemudian akan memproduksi hormon insulin manusia secara massal untuk penderita diabetes.",
+        src: "Adaptasi PDF Sumber (Latsol Bio Hal 13)"
+    },
+    {
+        no: 51, bab: "Ekosistem", sub: "Niche Ekologi",
+        q: "Habitat menyatakan tempat tinggal organisme, sedangkan peranan organisme tersebut dalam pemanfaatan sumber daya dan interaksi di lingkungannya disebut...",
+        opts: ["Relung (niche) ekologi fungsional", "Tingkat trofik (posisi makan)", "Bioma (zona flora dan fauna)", "Populasi (kelompok berbiak)", "Biosfer (lingkup keseluruhan bumi)"],
+        ans: 0,
+        exp: "Relung (Niche) adalah profesi atau fungsi ekologis suatu spesies di habitatnya, termasuk apa yang dimakan, kapan aktif, dan bagaimana interaksinya.",
+        src: "Konsep Dasar Ekologi"
+    },
+    {
+        no: 52, bab: "Perubahan Lingkungan", sub: "Parameter Kualitas Air (BOD)",
+        q: "Jika tingkat Biological Oxygen Demand (BOD) dalam sebuah sampel air sungai terukur sangat tinggi, kesimpulan biologi yang paling valid mengenai kondisi air tersebut adalah...",
+        opts: ["Kadar oksigen terlarut (DO) sangat berlimpah", "Terjadi pencemaran bahan organik yang sangat berat", "Air sungai dipenuhi oleh polutan bahan anorganik (logam)", "Laju fotosintesis fitoplankton mencapai kondisi maksimum", "Air tersebut sangat bersih dan layak konsumsi manusia"],
+        ans: 1,
+        exp: "BOD (kebutuhan oksigen biologis) yang tinggi berarti banyak bakteri membutuhkan banyak oksigen untuk mengurai limbah organik yang ada. Artinya limbah organiknya sangat banyak/tercemar.",
+        src: "Parameter Pencemaran Air"
+    },
+    {
+        no: 53, bab: "Fungi", sub: "Makanan Tradisional",
+        q: "Oncom merah khas Jawa Barat dibuat menggunakan ampas tahu atau bungkil kacang tanah dengan bantuan kapang tertentu. Spesies kapang yang menghasilkan spora berwarna jingga kemerahan tersebut adalah...",
+        opts: ["Rhizopus oligosporus (jamur tempe hifa putih)", "Aspergillus wentii (jamur kecap konidia hitam)", "Neurospora sitophila (jamur oncom konidia jingga)", "Penicillium camemberti (jamur keju konidia biru)", "Saccharomyces cerevisiae (ragi tape bersel tunggal)"],
+        ans: 2,
+        exp: "Neurospora sitophila (sebelumnya Monilia sitophila) masuk grup Ascomycota yang dikenal memberi warna khas oranye/merah pada oncom melalui spora konidianya.",
+        src: "Adaptasi PDF Sumber (Latsol Bio Hal 13)"
+    },
+    {
+        no: 54, bab: "Bioteknologi", sub: "Tanaman Transgenik",
+        q: "Kapas Bt adalah tanaman transgenik yang direkayasa agar kebal terhadap serangan hama ulat penggerek kapas (Helicoverpa). Gen yang disisipkan berasal dari bakteri Bacillus thuringiensis, yang memproduksi...",
+        opts: ["Enzim selulase perusak daun luar", "Protein kristal beracun (delta-endotoksin)", "Hormon auksin penambah ketebalan dinding", "Antibiotik pemusnah bakteri patogen", "Asam amino metionin dengan konsentrasi tinggi"],
+        ans: 1,
+        exp: "Bacillus thuringiensis (Bt) memiliki gen yang menyandikan kristal protein endotoksin yang spesifik meracuni pencernaan larva serangga hama (ulat).",
+        src: "Aplikasi Tanaman Transgenik"
+    },
+    {
+        no: 55, bab: "Ekosistem", sub: "Aliran Energi",
+        q: "Dalam sebuah rantai makanan, energi yang tersimpan dalam jaringan herbivor siap untuk dipindahkan ke tingkat trofik berikutnya (karnivor 1). Sebagian besar energi ini hilang dalam bentuk...",
+        opts: ["Senyawa kimia urin murni", "Biomassa tulang dan gigi keras", "Energi panas hasil respirasi", "Feses atau kotoran padat", "Cahaya fluoresensi sisa metabolisme"],
+        ans: 2,
+        exp: "Dalam transfer energi antar trofik, sekitar 90% energi lepas/hilang utamanya sebagai panas akibat proses metabolisme dan respirasi organisme.",
+        src: "Hukum Termodinamika dalam Ekologi"
+    },
+    {
+        no: 56, bab: "Perubahan Lingkungan", sub: "Metode Limbah Gas",
+        q: "Pabrik semen dan peleburan besi sering memasang alat pada cerobong asap untuk membersihkan partikulat debu menggunakan arus listrik statis. Alat pengendalian polusi udara ini disebut...",
+        opts: ["Sistem saringan basah (Wet Scrubber)", "Pengendap siklon putar (Cyclone Separator)", "Filter kain berpori mikro (Baghouse Filter)", "Pengendap elektrostatik (Electrostatic Precipitator)", "Insinerator termal (Thermal Incinerator)"],
+        ans: 3,
+        exp: "Electrostatic Precipitator (Cottrell) menggunakan medan listrik bertegangan tinggi untuk memberi muatan pada partikel debu lalu menariknya ke pelat kolektor, mencegah debu ke udara.",
+        src: "Penanganan Limbah Gas"
+    },
+    {
+        no: 57, bab: "Fungi", sub: "Struktur Haustorium",
+        q: "Fungi yang hidup secara parasit pada daun tumbuhan (seperti jamur karat) memodifikasi hifanya menjadi struktur khusus untuk menembus jaringan sel inang tanpa membunuhnya seketika. Struktur ini dinamakan...",
+        opts: ["Septa (sekat dinding silang)", "Haustorium (akar penyerap khusus)", "Miselium sekunder (penyebar luas)", "Sporangiofor (tangkai penyokong kuat)", "Apresorium (bantalan pelekat erat)"],
+        ans: 1,
+        exp: "Haustorium adalah struktur ujung hifa jamur parasit yang dirancang khusus untuk menembus dinding sel inang dan menyerap nutrisi dari membran plasma sel hidup.",
+        src: "Modifikasi Hifa Jamur"
+    },
+    {
+        no: 58, bab: "Bioteknologi", sub: "Kultur Jaringan (Hormon)",
+        q: "Dalam kultur in vitro (kultur jaringan), perbandingan konsentrasi ZPT (Zat Pengatur Tumbuh) sangat menentukan diferensiasi eksplan. Untuk merangsang perbanyakan akar secara intensif, eksplan harus diberi perlakuan...",
+        opts: ["Hormon auksin lebih tinggi dibanding sitokinin", "Hormon sitokinin lebih tinggi dibanding auksin", "Hormon giberelin tunggal tanpa tambahan lain", "Hormon etilen untuk mempercepat pemasakan sel", "Asam absisat konsentrasi tinggi agar jaringan dorman"],
+        ans: 0,
+        exp: "Dalam kultur jaringan, dominasi Auksin (misal NAA, IBA) memicu akar (rooting), dominasi Sitokinin memicu tunas (shooting), sedangkan keseimbangan keduanya memicu kalus.",
+        src: "Faktor Pengatur Kultur Jaringan"
+    },
+    {
+        no: 59, bab: "Ekosistem", sub: "Interaksi Kompetisi",
+        q: "Dua singa jantan dewasa bertarung memperebutkan wilayah kekuasaan dan akses kawin dalam satu padang rumput savana. Secara ekologi, jenis persaingan ini diklasifikasikan sebagai...",
+        opts: ["Kompetisi interspesifik (antar beda jenis)", "Kompetisi intraspesifik (antar satu jenis)", "Simbiosis protokooperasi (kerjasama)", "Amensalisme alelopati (zat penghambat)", "Predasi teritorial (pemangsaan wilayah)"],
+        ans: 1,
+        exp: "Persaingan untuk sumber daya (wilayah, pasangan, makanan) antara individu-individu dari spesies yang MENGHUNI spesies yang SAMA (singa dgn singa) adalah kompetisi intraspesifik.",
+        src: "Jenis Kompetisi Ekologi"
+    },
+    {
+        no: 60, bab: "Perubahan Lingkungan", sub: "Prinsip Pengolahan Limbah Padat (9R)",
+        q: "Membawa tas kain sendiri (tote bag) saat berbelanja agar tidak perlu menggunakan kantong plastik dari supermarket merupakan contoh implementasi prinsip pengolahan limbah yang disebut...",
+        opts: ["Reuse (menggunakan kembali plastik lama)", "Recycle (mendaur ulang sampah kemasan)", "Reduce (mengurangi potensi produksi sampah)", "Replace (mengganti bahan sintetik dengan alami)", "Repair (memperbaiki barang yang rusak)"],
+        ans: 2,
+        exp: "Tindakan preventif menghindari terciptanya sampah (seperti menolak plastik dan membawa tas sendiri) adalah prinsip Reduce (Pengurangan).",
+        src: "Prinsip Manajemen Limbah Padat"
+    },
+    // Adding remaining 20 to complete 80, keeping concise...
+    {
+        no: 61, bab: "Fungi", sub: "Patogen Manusia",
+        q: "Rambut dan kulit manusia mengandung keratin yang dapat dicerna oleh jamur kelompok dermatofita. Salah satu penyakit kulit akibat jamur yang ditandai dengan bercak melingkar merah gatal adalah...",
+        opts: ["Kurap (Ringworm) akibat Microsporum", "Panu gatal akibat Saccharomyces", "Kusta (Lepra) akibat kapang Ascomycota", "Kutil keras akibat Rhizopus sp.", "Jerawat akibat pertumbuhan Liken"],
+        ans: 0,
+        exp: "Ringworm (Tinea/Kurap) disebabkan oleh jamur dermatofit seperti Microsporum atau Trichophyton yang mencerna keratin kulit.",
+        src: "Peranan Jamur Patogen"
+    },
+    {
+        no: 62, bab: "Bioteknologi", sub: "Terapi Gen",
+        q: "Metode terapi gen (gene therapy) menjanjikan kesembuhan bagi penyakit genetik seperti SCID (Defisiensi Imun). Secara teknis, bagaimana konsep dasar metode medis ini dilakukan?",
+        opts: ["Menghancurkan seluruh sistem imun pasien lalu mengganti dengan imun buatan", "Memotong kromosom cacat dan membuangnya melalui injeksi enzim restriksi", "Menyisipkan salinan gen normal fungsional untuk menggantikan fungsi gen yang cacat", "Mentransfer antibodi monoklonal secara terus-menerus seumur hidup pasien", "Mengkloning pasien SCID sejak embrio untuk mendapat organ perbaikan"],
+        ans: 2,
+        exp: "Terapi gen bekerja dengan membawa alel gen normal ke dalam sel-sel pasien (biasanya melalui vektor virus rekombinan) untuk mengkompensasi atau memperbaiki gen pasien yang cacat.",
+        src: "Aplikasi Terapi Gen Manusia"
+    },
+    {
+        no: 63, bab: "Ekosistem", sub: "Daur Belerang",
+        q: "Gas hidrogen sulfida (H2S) yang berbau busuk dilepaskan ke udara dari letusan gunung berapi atau penguraian anaerobik materi organik. Bakteri tanah kemudian memanfaatkannya melalui proses kemosintesis menjadi...",
+        opts: ["Senyawa nitrit primer (NO2)", "Ion fosfat terlarut (PO4)", "Senyawa sulfat murni (SO4)", "Gas karbon dioksida (CO2)", "Polimer asam amino murni"],
+        ans: 2,
+        exp: "Dalam daur sulfur (belerang), bakteri kemolitotrof seperti Thiobacillus mengubah H2S menjadi zat antara lalu sulfat (SO4) yang dapat diserap tumbuhan.",
+        src: "Daur Biogeokimia Sulfur"
+    },
+    {
+        no: 64, bab: "Perubahan Lingkungan", sub: "Pencemaran Pertanian",
+        q: "Petani yang menyemprotkan pestisida secara berlebihan tanpa perhitungan rotasi tidak hanya mencemari tanah, melainkan juga menimbulkan efek biologis merugikan pada hama itu sendiri berupa...",
+        opts: ["Hama mengalami penurunan jumlah telur secara genetik murni", "Hama justru bermutasi menghasilkan madu pengganti lebah", "Timbulnya galur hama baru yang resisten (kebal) terhadap racun", "Hama tersebut mati seketika namun menarik datangnya virus", "Serangga hama kehilangan kemampuan mencerna selulosa daun"],
+        ans: 2,
+        exp: "Penggunaan pestisida yang terus menerus menyisakan hama yang secara genetik kebal (resisten). Hama kebal ini bereproduksi, menciptakan populasi hama super yang tidak mempan pestisida tersebut.",
+        src: "Adaptasi PDF Sumber (Latsol Bio Hal 8)"
+    },
+    {
+        no: 65, bab: "Fungi", sub: "Keanekaragaman Bentuk Fungi",
+        q: "Jamur kancing (Agaricus bisporus) yang enak dimakan dan jamur payung maut (Amanita phalloides) yang sangat beracun berada dalam satu takson divisi yang sama karena keduanya...",
+        opts: ["Memiliki miselium yang tak bersekat (senositik)", "Membentuk alat reproduksi berupa basidium", "Bersimbiosis kuat membentuk ektomikoriza di pinus", "Hanya berkembang biak dengan spora konidia", "Tidak mampu membentuk tubuh buah (karp) yang nyata"],
+        ans: 1,
+        exp: "Keduanya adalah Basidiomycota, yang dicirikan oleh pembentukan basidiospora secara generatif pada organ berbentuk gada (basidium) di tubuh buah makroskopis.",
+        src: "Klasifikasi Basidiomycota"
+    },
+    {
+        no: 66, bab: "Bioteknologi", sub: "Mikroorganisme Keju",
+        q: "Keju jenis Roquefort (keju biru) mendapatkan rasa tajam dan warna urat birunya yang khas dari inokulasi spesies kapang tertentu ke dalam dadih susu. Spesies mikroorganisme yang digunakan adalah...",
+        opts: ["Lactobacillus casei", "Penicillium roqueforti", "Saccharomyces cerevisiae", "Aspergillus oryzae", "Rhizopus microsporus"],
+        ans: 1,
+        exp: "Penicillium roqueforti dan P. camemberti adalah jenis Ascomycota yang sengaja dibiakkan di keju untuk memberi tekstur, aroma tajam, dan urat warna khas pada blue cheese.",
+        src: "Adaptasi PDF Sumber (Latsol Bio Hal 16)"
+    },
+    {
+        no: 67, bab: "Ekosistem", sub: "Protokooperasi",
+        q: "Burung jalak yang bertengger di punggung kerbau sering memakan kutu. Interaksi ini berbeda dengan mutualisme obligat (seperti liken) karena sifat dari interaksi protokooperasi adalah...",
+        opts: ["Sangat diwajibkan bagi kerbau untuk tetap hidup stabil", "Saling merugikan jika populasinya melebihi daya dukung", "Menguntungkan namun tidak mutlak/wajib untuk kelangsungan hidup", "Hanya burung jalak yang mendapat keuntungan mutlak", "Berlangsung pada habitat yang kekurangan nutrisi saja"],
+        ans: 2,
+        exp: "Protokooperasi adalah kerjasama saling untung antara dua spesies, namun mereka tidak akan mati (bukan obligat) jika dipisahkan (misal burung jalak dan kerbau).",
+        src: "Simbiosis Protokooperasi"
+    },
+    {
+        no: 68, bab: "Perubahan Lingkungan", sub: "Limbah Berbahaya",
+        q: "Tumpahan minyak mentah (crude oil) di perairan laut merusak ekosistem pelagik dan bentik. Secara spesifik, dampak tumpahan minyak bagi burung laut laut yang mencari makan menyelam adalah...",
+        opts: ["Meningkatkan laju mutasi genetik secara langsung saat terkena kulit", "Bulu burung kehilangan sifat kedap air sehingga mati kedinginan (hipotermia)", "Burung menjadi buta permanen karena pantulan cahaya minyak", "Sayap burung memanjang tidak proporsional saat terkontaminasi", "Induk burung keliru membedakan tumpahan minyak dengan ikan cumi"],
+        ans: 1,
+        exp: "Minyak melarutkan lapisan lemak/lilin alami pada bulu burung laut. Bulu menjadi basah (hilang sifat insulasi/kedap air), sehingga burung mati karena kedinginan (hipotermia) atau tenggelam.",
+        src: "Dampak Polutan Minyak"
+    },
+    {
+        no: 69, bab: "Fungi", sub: "Indikator Lingkungan",
+        q: "Lumut kerak (Lichenes) sangat sensitif terhadap polutan gas SO2. Karena sensitivitasnya, para ahli biologi menggunakan spesies Usnea sp. dan jenis liken lainnya sebagai...",
+        opts: ["Spesies predator puncak buatan", "Bioindikator tingkat pencemaran udara", "Katalisator pengurai logam berat", "Penanda adanya air tanah dalam", "Parasit penghambat gulma perairan"],
+        ans: 1,
+        exp: "Liken tidak memiliki kutikula pelindung dan menyerap langsung nutrien dan gas dari udara. Jika udara tercemar zat beracun (seperti SO2), liken tidak dapat tumbuh (berfungsi sbg bioindikator).",
+        src: "Adaptasi PDF Sumber (Latsol Bio Hal 8)"
+    },
+    {
+        no: 70, bab: "Bioteknologi", sub: "Bioteknologi Pertanian",
+        q: "Penemuan gen tahan penyakit dari bakteri Agrobacterium tumefaciens sangat berguna karena bakteri alami ini memiliki cara khusus 'menyelundupkan' DNA-nya ke tumbuhan. Cara khusus yang dimanfaatkan manusia adalah dengan plasmid...",
+        opts: ["Plasmid Ti (Tumor-inducing)", "Plasmid pBR322 (Kloning E.coli)", "Bakteriofag Lambda (Fag penyerang)", "Enzim restriksi EcoRI khusus", "Ribosom 70S tipe sirkuler"],
+        ans: 0,
+        exp: "Agrobacterium tumefaciens memiliki Plasmid Ti (Tumor inducing) yang secara alami menyisipkan T-DNA ke dalam genom sel tumbuhan, sehingga ahli menjadikannya vektor gen ideal bagi tumbuhan.",
+        src: "Vektor Rekayasa Tumbuhan"
+    },
+    {
+        no: 71, bab: "Ekosistem", sub: "Suksesi Ekosistem",
+        q: "Perubahan komunitas dalam ekosistem dari komunitas yang kurang kompleks menuju komunitas klimaks (stabil) disebut suksesi. Jika sebuah kolam secara bertahap mengalami pendangkalan dan berubah menjadi daratan, tipe suksesi ini disebut...",
+        opts: ["Suksesi darat sekunder berlanjut", "Suksesi rawa pasang surut", "Hydrarch succession (suksesi perairan)", "Xerarch succession (suksesi lahan kering)", "Suksesi autotrof buatan manusia"],
+        ans: 2,
+        exp: "Suksesi yang diawali pada perairan (seperti kolam atau danau) perlahan mendangkal menjadi daratan klimaks disebut Suksesi Hidrarch (Hydrosere).",
+        src: "Tipe Suksesi Ekologi"
+    },
+    {
+        no: 72, bab: "Perubahan Lingkungan", sub: "Parameter Air (DO dan Organik)",
+        q: "Kurva 'Sag Oksigen' (Oxygen Sag Curve) muncul di sungai yang menerima masukan limbah tinja domestik secara tiba-tiba. Di zona mana kadar oksigen terlarut (DO) mencapai titik terendah (paling dekat ke angka nol)?",
+        opts: ["Zona pemulihan awal (jauh hilir limbah)", "Zona air jernih alami (sebelum limbah masuk)", "Zona degradasi ringan (sumber awal)", "Zona dekomposisi aktif (area septik terparah)", "Zona estuari hilir (bertemu air asin laut)"],
+        ans: 3,
+        exp: "Pada zona dekomposisi aktif (zona septik), bakteri saproba mengkonsumsi hampir seluruh oksigen terlarut untuk memecah ledakan bahan organik dari limbah domestik, membuat DO drop drastis.",
+        src: "Adaptasi PDF Sumber (Latsol Bio Hal 6)"
+    },
+    {
+        no: 73, bab: "Fungi", sub: "Habitat Fungi",
+        q: "Fungi merupakan organisme kosmopolit, namun mereka memiliki preferensi spesifik untuk berkembang biak secara optimal. Kondisi mikroiklim manakah yang paling ideal untuk pertumbuhan jamur secara masif?",
+        opts: ["Paparan sinar ultraviolet matahari langsung secara maksimal setiap hari", "Suhu udara dingin ekstrem di bawah titik beku dengan sirkulasi tinggi", "Tempat lembap dengan kelimpahan sisa zat organik dan pH agak asam", "Habitat yang steril dari seluruh aktivitas kehidupan organisme makro", "Kondisi sangat kering berangin dengan kadar garam natrium sangat tinggi"],
+        ans: 2,
+        exp: "Fungi menyukai tempat yang lembap, hangat (suhu kamar/tropis), pH sedikit asam (sekitar 5-6), dan kaya materi organik mati (karena mereka saproba heterotrof).",
+        src: "Karakteristik Pertumbuhan Fungi"
+    },
+    {
+        no: 74, bab: "Bioteknologi", sub: "Kultur In Vitro Kalus",
+        q: "Pada tahap awal teknik kultur jaringan mawar potong, eksplan tunas yang ditanam pada agar kaya nutrisi akan membelah secara aktif namun belum berdiferensiasi membentuk organ (akar/daun). Massa sel amorf ini disebut...",
+        opts: ["Plantlet (tanaman utuh mini)", "Meristem (jaringan ujung batang)", "Eksplan (potongan jaringan awal)", "Kalus (massa sel belum terdiferensiasi)", "Protoplas (sel tanaman tanpa dinding)"],
+        ans: 3,
+        exp: "Kalus adalah sekumpulan massa sel parenkim tidak beraturan (belum berdiferensiasi) hasil pembelahan cepat eksplan akibat rangsangan auksin dan sitokinin.",
+        src: "Adaptasi PDF Materi Kultur Jaringan"
+    },
+    {
+        no: 75, bab: "Ekosistem", sub: "Dinamika Populasi Daya Dukung",
+        q: "Kurva pertumbuhan logistik (bentuk huruf S) menunjukkan bahwa populasi hewan liar tidak akan tumbuh tak terbatas. Pertumbuhan akan melandai saat jumlah populasi mencapai batas maksimum yang disebut...",
+        opts: ["Carrying capacity (daya dukung lingkungan ekologis)", "Mortalitas mutlak (angka kematian puncak total)", "Biotic potential (potensi genetik laju biak)", "Resistensi statis lingkungan ekstrim", "Ekuilibrium eksponensial (keseimbangan awal)"],
+        ans: 0,
+        exp: "Daya dukung lingkungan (Carrying Capacity / K) adalah jumlah maksimum populasi suatu spesies yang dapat dihidupi secara berkelanjutan oleh habitat tersebut tanpa merusak sumber dayanya.",
+        src: "Konsep Carrying Capacity Ekologi"
+    },
+    {
+        no: 76, bab: "Perubahan Lingkungan", sub: "Mitigasi dan Adaptasi",
+        q: "Program rehabilitasi mangrove di daerah pesisir pantai utara Jawa merupakan bentuk mitigasi ekologis. Secara fisis dan biologis, fungsi utama hutan mangrove bagi keseimbangan pantai adalah...",
+        opts: ["Menyaring cahaya matahari agar tidak menembus air laut dangkal tropis", "Mengubah salinitas air laut menjadi tawar untuk habitat spesies katak", "Menyediakan sumber karbohidrat utama dari batang kayu keras mangrove", "Menahan abrasi gelombang laut dan memfiksasi logam berat dari polutan", "Mempercepat proses penguapan air laut untuk membentuk awan mendung"],
+        ans: 3,
+        exp: "Akar napas dan tunjang mangrove memecah energi gelombang laut (mencegah abrasi fisik) dan akarnya berfungsi biologis sebagai biofilter yang menyerap/mengendapkan logam berat.",
+        src: "Fungsi Ekologis Mangrove"
+    },
+    {
+        no: 77, bab: "Fungi", sub: "Spora Fungi",
+        q: "Spora aseksual jamur yang dibentuk secara bebas di ujung hifa luar (tidak terbungkus dalam kantung sporangium tertutup) seperti terlihat pada sapu debu genus Aspergillus, disebut...",
+        opts: ["Sporangiospora (dalam sporangium tertutup pelindung)", "Askospora (spora dalam struktur mangkok seksual)", "Konidiospora (spora debu eksternal di ujung hifa)", "Oospora (hasil peleburan gamet air betina murni)", "Basidiospora (spora eksternal basidium gada seksual)"],
+        ans: 2,
+        exp: "Konidiospora (atau konidia) adalah spora aseksual (vegetatif) yang terbentuk di ujung hifa khusus penyokong (konidiofor) secara eksogen (terbuka tidak dibungkus kantung).",
+        src: "Struktur Reproduksi Aseksual Fungi"
+    },
+    {
+        no: 78, bab: "Bioteknologi", sub: "Kelemahan Kloning Domba",
+        q: "Domba Dolly, mamalia pertama hasil kloning sel somatik dewasa, diketahui menderita penuaan dini (osteoarthritis) dan radang paru-paru sebelum eutanasi di usia 6 tahun. Salah satu penyebab molekuler penuaan dini pada organisme kloning somatik ini adalah...",
+        opts: ["Sistem imun yang terlalu reaktif menyerang organ tubuh (autoimun agresif)", "Kegagalan sel dalam melakukan sintesis karbohidrat pengganti energi", "Memendeknya ujung pelindung kromosom (telomer) sel somatik donor tua", "Ketidakcocokan darah (rhesus) dengan domba ibu titipan (surrogate)", "Hilangnya kromosom seks sehingga hewan mengalami kegagalan fungsi ginjal"],
+        ans: 2,
+        exp: "Karena sel donor Dolly diambil dari kambing dewasa (umur 6 thn), telomer kromosomnya sudah pendek. Sel kloning Dolly 'mewarisi' kromosom pendek ini, mengakibatkan penuaan organ prematur.",
+        src: "Kendala Teknologi Kloning Hewan"
+    },
+    {
+        no: 79, bab: "Ekosistem", sub: "Siklus Biogeokimia Air",
+        q: "Tumbuhan besar di hutan tropis menyerap air dari akar, lalu menguapkannya melalui stomata daun ke atmosfer dalam bentuk uap. Proses spesifik dalam siklus hidrologi ini dinamakan...",
+        opts: ["Presipitasi (jatuhnya molekul uap air cair)", "Kondensasi (pembentukan gumpalan awan gelap)", "Infiltrasi (penyerapan genangan air ke tanah)", "Transpirasi (penguapan biologis murni)", "Evaporasi (penguapan dari genangan sungai)"],
+        ans: 3,
+        exp: "Penguapan air murni dari badan air (fisik) disebut evaporasi. Jika penguapan terjadi sebagai hasil aktivitas biologis dari daun tumbuhan, disebut transpirasi.",
+        src: "Adaptasi PDF Sumber (Latsol Bio Hal 15)"
+    },
+    {
+        no: 80, bab: "Perubahan Lingkungan", sub: "Indikator COD (Chemical Oxygen Demand)",
+        q: "Selain nilai BOD, kualitas air tercemar diuji menggunakan indikator COD. Perbedaan utama uji COD dibandingkan dengan indikator biologi BOD adalah...",
+        opts: ["COD mengukur konsentrasi logam berat, BOD mengukur derajat keasaman pH perairan", "COD membutuhkan waktu pengujian yang sangat lama (5 hari), BOD hanya memakan waktu 2 jam saja", "COD mengukur oksigen total untuk oksidasi zat organik (bisa secara kimiawi reaktor), BOD khusus aktivitas bakteri", "COD digunakan khusus perairan laut dangkal, BOD digunakan khusus danau tawar dan sungai mengalir", "COD menunjukkan tingkat oksigen yang tidak terlarut secara alamiah, BOD menunjukkan oksigen jenuh murni"],
+        ans: 2,
+        exp: "BOD (Biological) mengukur oksigen yang dipakai mikroba (butuh 5 hari). COD (Chemical) menggunakan bahan kimia asam kuat oksidator (K2Cr2O7) untuk mengoksidasi total limbah (butuh hanya beberapa jam).",
+        src: "Parameter Pencemaran Kimia Air"
+    }
+];
+
+// Shuffle array algorithm (Fisher-Yates) for extra safety, though already mixed manually.
+function shuffleArray(array) {
+    let curId = array.length;
+    while (0 !== curId) {
+        let randId = Math.floor(Math.random() * curId);
+        curId -= 1;
+        let tmp = array[curId];
+        array[curId] = array[randId];
+        array[randId] = tmp;
+    }
+    return array;
+}
+
+// Ensure anti-algorithm predictability by shuffling options per question!
+// We'll store original correct index, then shuffle options and remap correct index.
+const processedQuiz = shuffleArray([...quizData]).map((q, idx) => {
+    let options = q.opts.map((text, i) => ({ text, isCorrect: i === q.ans }));
+    options = shuffleArray(options); // Shuffle A-E
+    return {
+        id: idx + 1,
+        no_asli: q.no, // Reference for teacher map
+        bab: q.bab,
+        sub: q.sub,
+        q: q.q,
+        options: options,
+        exp: q.exp
+    };
+});
+
+// App State
+let currentQuestionIndex = 0;
+let score = 0;
+let userAnswers = new Array(80).fill(null);
+
+const appContainer = document.getElementById('app-container');
+
+// Render Intro Screen
+function renderIntro() {
+    appContainer.innerHTML = `
+        <div class="text-center py-10 fade-in">
+            <h2 class="text-3xl font-bold text-teal-700 mb-4">Selamat Datang di Latihan Soal SAS Biologi</h2>
+            <p class="text-gray-600 mb-8 max-w-xl mx-auto leading-relaxed">
+                Ujian ini terdiri dari <b>80 Soal Pilihan Ganda</b> yang mencakup materi:
+                <br/>1. Fungi (Jamur) <br/>2. Bioteknologi <br/>3. Ekosistem <br/>4. Perubahan Lingkungan.
+                <br/><br/>
+                Urutan soal dan posisi kunci jawaban telah <b>diacak otomatis</b>. Pastikan membaca dengan teliti karena distraktor dibuat sangat kuat!
+            </p>
+            <button onclick="startQuiz()" class="bg-teal-600 hover:bg-teal-700 text-white font-bold py-3 px-8 rounded-full shadow-lg transition transform hover:scale-105 active:scale-95 text-lg">
+                <i class="fas fa-play mr-2"></i> Mulai Ujian Sekarang
+            </button>
+            <br>
+            <button onclick="toggleTeacherMap()" class="mt-8 text-sm text-slate-400 hover:text-teal-600 underline transition">Mode Guru: Tampilkan Peta Sebaran Soal</button>
+        </div>
+    `;
+    renderTeacherMap();
+}
+
+// Start Quiz
+function startQuiz() {
+    currentQuestionIndex = 0;
+    score = 0;
+    userAnswers = new Array(80).fill(null);
+    renderQuestion();
+}
+
+const letterPrefix = ['A', 'B', 'C', 'D', 'E'];
+
+// Render Single Question
+function renderQuestion() {
+    const q = processedQuiz[currentQuestionIndex];
+    const isAnswered = userAnswers[currentQuestionIndex] !== null;
+    const progressPercent = ((currentQuestionIndex) / 80) * 100;
+
+    let optionsHtml = '';
+    q.options.forEach((opt, idx) => {
+        let cardClass = "option-card bg-white border-2 border-slate-200 rounded-xl p-4 cursor-pointer flex items-start gap-3 hover:bg-slate-50";
+        let iconHtml = `<div class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold flex items-center justify-center shrink-0 border border-slate-300 shadow-sm">${letterPrefix[idx]}</div>`;
+        
+        if (isAnswered) {
+            cardClass += " disabled pointer-events-none";
+            const userPick = userAnswers[currentQuestionIndex];
+            
+            if (userPick === idx) {
+                if (opt.isCorrect) {
+                    cardClass += " selected-correct";
+                    iconHtml = `<div class="w-8 h-8 rounded-full bg-green-500 text-white font-bold flex items-center justify-center shrink-0 shadow-sm"><i class="fas fa-check"></i></div>`;
+                } else {
+                    cardClass += " selected-incorrect";
+                    iconHtml = `<div class="w-8 h-8 rounded-full bg-red-500 text-white font-bold flex items-center justify-center shrink-0 shadow-sm"><i class="fas fa-times"></i></div>`;
+                }
+            } else if (opt.isCorrect) {
+                 cardClass += " actual-correct bg-green-50";
+                 iconHtml = `<div class="w-8 h-8 rounded-full bg-green-500 text-white font-bold flex items-center justify-center shrink-0 shadow-sm"><i class="fas fa-check"></i></div>`;
+            }
+        } else {
+            cardClass += `" onclick="selectOption(${idx})`;
+        }
+
+        optionsHtml += `
+            <div class="${cardClass}">
+                ${iconHtml}
+                <div class="text-slate-700 pt-1 leading-relaxed w-full">${opt.text}</div>
+            </div>
+        `;
+    });
+
+    let explanationHtml = '';
+    if (isAnswered) {
+        const isCorrectNow = q.options[userAnswers[currentQuestionIndex]].isCorrect;
+        explanationHtml = `
+            <div class="mt-6">
+                <div class="flex items-center gap-2 mb-3">
+                    ${isCorrectNow ? 
+                        `<span class="bg-green-100 text-green-700 px-3 py-1 rounded-full text-sm font-bold border border-green-200"><i class="fas fa-check-circle mr-1"></i> Jawaban Anda Tepat!</span>` : 
+                        `<span class="bg-red-100 text-red-700 px-3 py-1 rounded-full text-sm font-bold border border-red-200"><i class="fas fa-times-circle mr-1"></i> Jawaban Kurang Tepat</span>`}
+                </div>
+                
+                <details class="group bg-blue-50/50 border border-blue-200 rounded-xl overflow-hidden shadow-sm" open>
+                    <summary class="p-4 bg-sky-100/50 text-sky-800 font-semibold flex justify-between items-center select-none cursor-pointer">
+                        <span class="flex items-center gap-2"><i class="fas fa-lightbulb text-yellow-500"></i> Kunci Jawaban & Pembahasan Lengkap</span>
+                        <i class="fas fa-chevron-down text-sky-600 transition-transform group-open:rotate-180"></i>
+                    </summary>
+                    <div class="p-4 border-t border-blue-100 text-slate-700 bg-white/50 leading-relaxed text-sm shadow-inner">
+                        <span class="inline-block bg-slate-100 px-2 py-1 rounded text-xs font-semibold text-slate-600 mb-2 border border-slate-200">Bab: ${q.bab} &bull; ${q.sub}</span><br/>
+                        ${q.exp}
+                    </div>
+                </details>
+            </div>
+        `;
+    }
+
+    appContainer.innerHTML = `
+        <!-- Progress Bar -->
+        <div class="w-full bg-gray-200 rounded-full h-2.5 mb-6 overflow-hidden">
+            <div class="bg-teal-500 h-2.5 rounded-full transition-all duration-500 ease-out" style="width: ${progressPercent}%"></div>
+        </div>
+        
+        <div class="flex justify-between items-end mb-6 border-b border-gray-100 pb-4">
+            <div>
+                <span class="text-teal-600 font-bold uppercase tracking-wider text-xs bg-teal-50 px-2 py-1 rounded-md border border-teal-100">Biologi X</span>
+                <h2 class="text-xl font-bold text-slate-800 mt-2">Soal No. ${currentQuestionIndex + 1} <span class="text-sm font-normal text-slate-400">/ 80</span></h2>
+            </div>
+        </div>
+
+        <div class="mb-6 bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+            <p class="text-lg text-slate-800 leading-relaxed font-medium">${q.q}</p>
+        </div>
+
+        <div class="space-y-3 mb-8">
+            ${optionsHtml}
+        </div>
+
+        ${explanationHtml}
+
+        <div class="mt-8 flex justify-end border-t border-slate-100 pt-6">
+            ${isAnswered ? `
+                <button onclick="nextQuestion()" class="bg-teal-600 hover:bg-teal-700 text-white font-bold py-3 px-6 rounded-xl shadow-md transition flex items-center gap-2">
+                    ${currentQuestionIndex === 79 ? 'Selesaikan Ujian <i class="fas fa-flag-checkered"></i>' : 'Soal Selanjutnya <i class="fas fa-arrow-right"></i>'}
+                </button>
+            ` : `
+                <button disabled class="bg-gray-300 text-gray-500 font-bold py-3 px-6 rounded-xl cursor-not-allowed flex items-center gap-2">
+                    Pilih Jawaban Dulu <i class="fas fa-lock"></i>
+                </button>
+            `}
+        </div>
+    `;
+}
+
+// Handle Selection
+window.selectOption = function(idx) {
+    if (userAnswers[currentQuestionIndex] !== null) return; // Prevent double click
+    
+    userAnswers[currentQuestionIndex] = idx;
+    if (processedQuiz[currentQuestionIndex].options[idx].isCorrect) {
+        score++;
+    }
+    
+    // Re-render to show answers and explanation
+    renderQuestion();
+}
+
+// Next Question Logic
+window.nextQuestion = function() {
+    if (currentQuestionIndex < 79) {
+        currentQuestionIndex++;
+        renderQuestion();
+        window.scrollTo({top: document.getElementById('app-container').offsetTop - 20, behavior: 'smooth'});
+    } else {
+        renderResult();
+    }
+}
+
+// Render Result Screen
+function renderResult() {
+    const percentage = Math.round((score / 80) * 100);
+    let predikat = "Sangat Baik! 🌟";
+    let color = "text-green-500";
+    if (percentage < 75) { predikat = "Perlu Belajar Lagi 📚"; color = "text-orange-500"; }
+    if (percentage < 50) { predikat = "Jangan Menyerah, Ulangi Materi! 💡"; color = "text-red-500"; }
+
+    appContainer.innerHTML = `
+        <div class="text-center py-8">
+            <i class="fas fa-award text-6xl text-yellow-400 mb-4 drop-shadow-md"></i>
+            <h2 class="text-3xl font-bold text-slate-800 mb-2">Simulasi SAS Selesai</h2>
+            <p class="text-slate-500 mb-8">Berikut adalah hasil evaluasi biologimu:</p>
+            
+            <div class="bg-white p-8 rounded-2xl shadow-sm border border-slate-100 max-w-sm mx-auto mb-8 relative overflow-hidden">
+                <div class="absolute top-0 right-0 w-20 h-20 bg-teal-50 rounded-bl-full -z-10"></div>
+                <div class="absolute bottom-0 left-0 w-16 h-16 bg-sky-50 rounded-tr-full -z-10"></div>
+                
+                <h3 class="text-5xl font-black ${color} mb-2 drop-shadow-sm">${percentage}%</h3>
+                <p class="text-slate-600 font-medium">${score} Benar dari 80 Soal</p>
+                <div class="mt-4 pt-4 border-t border-slate-100">
+                    <p class="text-lg font-bold text-slate-700">${predikat}</p>
+                </div>
+            </div>
+            
+            <div class="flex justify-center gap-4 flex-wrap">
+                <button onclick="startQuiz()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-3 px-6 rounded-xl border border-slate-300 transition shadow-sm">
+                    <i class="fas fa-redo mr-2"></i> Ulangi Ujian
+                </button>
+            </div>
+        </div>
+    `;
+    window.scrollTo(0,0);
+}
+
+// Teacher Map Generation
+function renderTeacherMap() {
+    const tbody = document.getElementById('map-table-body');
+    // We sort back to original order (1 to 80) based on no_asli for teacher clarity
+    const mapData = [...processedQuiz].sort((a,b) => a.no_asli - b.no_asli);
+    
+    let html = '';
+    mapData.forEach(q => {
+        // Find which option letter is correct in the current randomized options
+        const correctIdx = q.options.findIndex(o => o.isCorrect);
+        const correctLetter = letterPrefix[correctIdx];
+        
+        html += `
+            <tr class="bg-white border-b hover:bg-gray-50 transition">
+                <td class="px-4 py-2 font-medium text-gray-900">${q.no_asli}</td>
+                <td class="px-4 py-2 text-teal-700 font-semibold">${q.bab}</td>
+                <td class="px-4 py-2 text-slate-600">${q.sub}</td>
+                <td class="px-4 py-2 font-bold text-sky-600">${correctLetter}</td>
+            </tr>
+        `;
+    });
+    tbody.innerHTML = html;
+}
+
+window.toggleTeacherMap = function() {
+    const map = document.getElementById('teacher-map-container');
+    if (map.classList.contains('hidden')) {
+        map.classList.remove('hidden');
+        window.scrollTo({top: map.offsetTop - 20, behavior: 'smooth'});
+    } else {
+        map.classList.add('hidden');
+    }
+}
+
+// Initialize App
+renderIntro();
+
+</script>
+</body>
+</html>
